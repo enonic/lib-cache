@@ -442,6 +442,7 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div id="toctitle">Table of Contents</div>
 <ul class="sectlevel1">
 <li><a href="#usage">Usage</a></li>
+<li><a href="#unnamed_and_named_caches">Unnamed and named caches</a></li>
 <li><a href="#api">API</a>
 <ul class="sectlevel2">
 <li><a href="#newcache"><code>newCache</code></a></li>
@@ -454,13 +455,24 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <li><a href="#cache_removepattern"><code>Cache.removePattern</code></a></li>
 </ul>
 </li>
-<li><a href="#compatibility">Compatibility</a></li>
 </ul>
 </div>
 </div>
 <div id="content">
 <div id="preamble">
 <div class="sectionbody">
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Versions 3.x target XP 8+.
+</td>
+</tr>
+</table>
+</div>
 <div class="paragraph">
 <p>This library is used for basic caching of resources in memory. It will automatically evict old
 entries when the cache is full. To start using this library, add the following dependency to your <code>build.gradle</code>
@@ -469,7 +481,7 @@ file:</p>
 <div class="listingblock">
 <div class="content">
 <pre class="highlight"><code class="language-groovy" data-lang="groovy">dependencies {
-  include 'com.enonic.lib:lib-cache:2.2.0'
+  include "com.enonic.lib:lib-cache:${libVersion}"
 }</code></pre>
 </div>
 </div>
@@ -522,6 +534,64 @@ With the way XP triggers your controller, the new cache needs to be created <str
 </tr>
 </table>
 </div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="unnamed_and_named_caches"><a class="link" href="#unnamed_and_named_caches">Unnamed and named caches</a></h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>There are two kinds of cache, and giving a cache a <code>name</code> changes how its values are stored.</p>
+</div>
+<div class="paragraph">
+<p><strong>Unnamed</strong> caches (no <code>name</code> option) live <strong>per script context</strong>. On a pooled engine the same <code>newCache</code>
+call at module level produces one cache in each context, so an entry stored in one context is not
+seen from another, <code>size</code> bounds <strong>each</strong> context&#8217;s cache and <code>getSize()</code> reports only the calling
+context&#8217;s entries. Values are cached <strong>by reference</strong> at no copy cost and any value can be stored. This
+is the original behaviour and is unchanged.</p>
+</div>
+<div class="paragraph">
+<p><strong>Named</strong> caches (<code>name</code> option set) live <strong>per application</strong> and are shared by every context. The same
+name always returns the same cache; different names are different caches.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-js" data-lang="js">const shared = cacheLib.newCache({
+    name:   'my-cache',   <i class="conum" data-value="1"></i><b>(1)</b>
+    size:   100,
+    expire: 3600
+});</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>Makes the cache application-wide and shared across all contexts.</td>
+</tr>
+</table>
+</div>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+Because a value in a named cache may outlive the context that produced it, values are
+stored as <strong>data</strong>: each <code>put</code> copies the value in and each <code>get</code>/<code>getIfPresent</code> copies it out. Mutating
+a retrieved value therefore never affects the cached entry, and functions, host objects and cyclic
+structures throw at <code>put</code> instead of being cached. Adding a <code>name</code> to a previously unnamed cache thus
+switches it from by-reference to copy semantics and may start throwing on a value that cached fine
+before.
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>A named cache is cleared when its application is stopped, uninstalled or reconfigured. It is <strong>not</strong>
+cleared on a dev-mode script reload, and if <code>expire</code> is not set its entries live until one of those
+events occurs.</p>
+</div>
 <div class="paragraph">
 <p>From here on you can now use the cache functions on the cache. To get (or populate if not exists) items you can do like this:</p>
 </div>
@@ -551,7 +621,7 @@ With the way XP triggers your controller, the new cache needs to be created <str
 <i class="fa icon-important" title="Important"></i>
 </td>
 <td class="content">
-<strong>Object References and Immutability</strong> - Objects stored in the cache are returned by reference, not by value. This means that if you modify a retrieved object, those modifications could affect the cached object itself. Deep clone the returned object after retrieval if the value must be changed.
+<strong>Object References and Immutability</strong> - In an <strong>unnamed</strong> cache, objects are returned by reference, not by value. This means that if you modify a retrieved object, those modifications could affect the cached object itself. Deep clone the returned object after retrieval if the value must be changed. A <strong>named</strong> cache instead stores a copy of the value, so mutating a retrieved object never affects the cached entry (see <a href="#unnamed_and_named_caches">Unnamed and named caches</a>).
 </td>
 </tr>
 </table>
@@ -578,6 +648,9 @@ With the way XP triggers your controller, the new cache needs to be created <str
 <p><code>config</code> (<em>object</em>) Configuration for the cache.</p>
 <div class="ulist">
 <ul>
+<li>
+<p><code>name</code> (<em>string</em>) If set, creates an application-wide cache shared by all contexts under this name. See <a href="#unnamed_and_named_caches">Unnamed and named caches</a> — naming a cache changes its value semantics.</p>
+</li>
 <li>
 <p><code>size</code> (<em>number</em>) Size of the cache (in number of items).</p>
 </li>
@@ -666,7 +739,7 @@ With the way XP triggers your controller, the new cache needs to be created <str
 <i class="fa icon-note" title="Note"></i>
 </td>
 <td class="content">
-Cached objects are stored and retrieved by reference. Modifying an object after storing it, or modifying an object retrieved from the cache, could affect the cached value. Deep clone after retrieval if the value must be changed.
+In an <strong>unnamed</strong> cache, objects are stored and retrieved by reference. Modifying an object after storing it, or modifying an object retrieved from the cache, could affect the cached value. Deep clone after retrieval if the value must be changed. In a <strong>named</strong> cache the value is copied as data on <code>put</code> (and again on <code>get</code>), so functions, host objects and cyclic structures throw here instead of being cached. See <a href="#unnamed_and_named_caches">Unnamed and named caches</a>.
 </td>
 </tr>
 </table>
@@ -773,25 +846,10 @@ If the regex pattern does not match with any existing key, no changes are made.<
 </div>
 </div>
 </div>
-<div class="sect1">
-<h2 id="compatibility"><a class="link" href="#compatibility">Compatibility</a></h2>
-<div class="sectionbody">
-<div class="paragraph">
-<p>This library is also a drop-in replacement for the library in Enonic XP released before 6.11.0. It can be used directly since
-it will work by using <code>/lib/cache</code>, <code>/lib/xp/cache</code> and <code>/site/lib/xp/cache</code>.</p>
-</div>
-<div class="paragraph">
-<p>The <code>remove</code> and <code>removePattern</code> functions are only available since version <strong>1.1.0</strong></p>
-</div>
-<div class="paragraph">
-<p>The <code>getIfPresent</code> and <code>put</code> functions are only available since version <strong>2.2.0</strong></p>
-</div>
-</div>
-</div>
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-05-08 05:11:08 UTC
+Last updated 2026-12-13 10:56:24 UTC
 </div>
 </div>
 </body>

@@ -461,6 +461,18 @@ body.book #toc,body.book #preamble,body.book h1.sect0,body.book .sect1>h2{page-b
 <div id="content">
 <div id="preamble">
 <div class="sectionbody">
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Versions 2.x target XP 7+.
+</td>
+</tr>
+</table>
+</div>
 <div class="paragraph">
 <p>This library is used for basic caching of resources in memory. It will automatically evict old
 entries when the cache is full. To start using this library, add the following dependency to your <code>build.gradle</code>
@@ -791,7 +803,7 @@ it will work by using <code>/lib/cache</code>, <code>/lib/xp/cache</code> and <c
 </div>
 <div id="footer">
 <div id="footer-text">
-Last updated 2026-05-08 05:11:34 UTC
+Last updated 2026-12-13 10:56:41 UTC
 </div>
 </div>
 </body>
